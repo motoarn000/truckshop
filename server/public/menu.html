@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Menu Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px}
+input,button{padding:8px;margin:4px 0}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<h2>Menu Manager</h2>
+<div class="card">
+  <h3>Publish/Update Menu</h3>
+  <label>Date: <input id="mdate" type="date"></label><br/>
+  <label>Break cutoff (HH:MM): <input id="cb" placeholder="09:00"></label><br/>
+  <label>Lunch cutoff (HH:MM): <input id="cl" placeholder="12:00"></label><br/>
+  <label><input id="pub" type="checkbox" checked> Published</label><br/>
+  <button id="saveMenu">Save menu</button>
+  <div id="menuMsg"></div>
+</div>
+
+<div class="card">
+  <h3>Add/Update Item</h3>
+  <label>Date: <input id="idate" type="date"></label><br/>
+  <label>Name: <input id="iname" placeholder="Beef Pie"></label><br/>
+  <label>Description: <input id="idesc" placeholder="Hot pie"></label><br/>
+  <label>Price: <input id="iprice" type="number" step="0.01" placeholder="2.50"></label><br/>
+  <label>Currency: <input id="iccy" value="USD"></label><br/>
+  <label>Stock (blank = unlimited): <input id="istock" type="number" placeholder=""></label><br/>
+  <label>Extras JSON (optional): <input id="iextras" placeholder='[{"id":"cheese","label":"Add cheese","price_delta":0.5}]'></label><br/>
+  <button id="saveItem">Save item</button>
+  <div id="itemMsg"></div>
+</div>
+
+<script>
+const tokenKey='adminToken'; let token=localStorage.getItem(tokenKey)||prompt('Admin token?'); if(token) localStorage.setItem(tokenKey, token);
+const today=new Date(); const tomorrow=new Date(today.getTime()+86400000); const d=tomorrow.toISOString().slice(0,10);
+mdate.value=d; idate.value=d;
+
+saveMenu.onclick=async ()=>{
+  const body={ date:mdate.value, cutoff_time_break: cb.value||'09:00', cutoff_time_lunch: cl.value||'12:00', published: pub.checked };
+  const r=await fetch('/admin/menus/upsert',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':token},body:JSON.stringify(body)});
+  menuMsg.textContent = r.ok ? 'Saved!' : 'Error saving menu';
+};
+
+saveItem.onclick=async ()=>{
+  const extras = iextras.value ? JSON.parse(iextras.value) : [];
+  const stock = istock.value === '' ? null : Number(istock.value);
+  const body={ date:idate.value, name:iname.value, description:idesc.value||null, price_amount:Number(iprice.value), price_currency: iccy.value||'USD', stock, extras_options: extras };
+  const r=await fetch('/admin/menu-items/upsert',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':token},body:JSON.stringify(body)});
+  itemMsg.textContent = r.ok ? 'Saved!' : 'Error saving item';
+};
+</script>
+</body>
+</html>
